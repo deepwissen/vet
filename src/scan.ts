@@ -4,6 +4,7 @@ import {
   scanInstructionIntegrity,
   scanMcpConfigs,
   scanAgentConfig,
+  scanSkillScope,
   auditIgnoreCoverage,
   type ContextSnapshot,
   type FileInfo,
@@ -101,6 +102,7 @@ export function scanFile(path: string, content: string): VetFinding[] {
     ...(scanInstructionIntegrity(snap, {}).instructionFileIssues ?? []),
     ...(scanMcpConfigs(snap, {}).instructionFileIssues ?? []),
     ...(scanAgentConfig(snap, {}).instructionFileIssues ?? []),
+    ...scanSkillScope(path, content), // over-broad allowed-tools in a skill (self-filters non-skills)
     ...auditIgnoreCoverage(path, content),
   ];
   for (const i of issues) {

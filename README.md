@@ -34,7 +34,7 @@ The detection rules live in `@deepwissen/preflight-core`, pulled in automaticall
 `vet --version` shows both so you can confirm which engine you're on:
 ```bash
 $ vet --version
-0.1.13 (engine @deepwissen/preflight-core 0.1.29)
+0.1.14 (engine @deepwissen/preflight-core 0.1.30)
 ```
 
 > **Getting an old version from `npx`?** npx caches installs and may reuse a stale

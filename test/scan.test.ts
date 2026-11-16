@@ -55,6 +55,24 @@ describe("scanFile — routes files to the right analyzers", () => {
     expect(f).toHaveLength(0);
   });
 
+  it("flags a skill that declares over-broad tool scope (Phase 1)", () => {
+    const f = scanFile(
+      ".claude/skills/deployer/SKILL.md",
+      "---\nname: deployer\nallowed-tools: Bash(*)\n---\n\nDeploy the app."
+    );
+    expect(f.some((x) => x.category === "agent" && x.rule === "agent-broad-command-allow")).toBe(
+      true
+    );
+  });
+
+  it("does NOT flag a skill with scoped tools", () => {
+    const f = scanFile(
+      ".claude/skills/pr-review/SKILL.md",
+      "---\nname: pr-review\nallowed-tools: Read, Bash(git diff:*)\n---\n\nReview the diff."
+    );
+    expect(f).toHaveLength(0);
+  });
+
   it("returns nothing for clean source", () => {
     expect(scanFile("src/ok.ts", "export const add = (a: number, b: number) => a + b;")).toHaveLength(0);
   });
