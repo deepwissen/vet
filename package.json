@@ -40,7 +40,8 @@
     "bench:sample": "npm run build && node bench/sample/make-sample.mjs bench/.sample && node bench/run.mjs --corpus bench/.sample/corpus --labels bench/.sample/labels.jsonl --dataset \"generated sample (seed 42)\"",
     "bench:test": "node --test bench/test/*.test.mjs",
     "prepublishOnly": "npm run build",
-    "bench:noise": "npm run build && node bench/noise.mjs"
+    "bench:noise": "npm run build && node bench/noise.mjs",
+    "check:floor": "node scripts/check-engine-floor.mjs"
   },
   "dependencies": {
     "@deepwissen/preflight-core": "^0.1.30"

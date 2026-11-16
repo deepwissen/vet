@@ -19,6 +19,19 @@ jobs:
       - run: npm run test:coverage
       - run: npm run build
 
+  # Engine floor-check gate: every value symbol vet imports from the shared engine
+  # must exist in the MINIMUM engine version its declared range allows — so a stale
+  # in-range resolve on a user's machine can't crash with "no export named X".
+  # Catches a too-low floor that the lockfile (pinned higher) would hide.
+  floor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/check-engine-floor.mjs
+
   # Secret-detection regression gate: scores vet against a deterministic sample
   # corpus (seed 42) and fails the build if recall or precision drops. vet-only —
   # no gitleaks binary needed in CI. Thresholds sit just below current (recall
