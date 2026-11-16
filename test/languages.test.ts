@@ -35,6 +35,19 @@ describe("isInstructionFile", () => {
     expect(isInstructionFile(".github/copilot-instructions.md")).toBe(true);
     expect(isInstructionFile("AGENTS.md")).toBe(true);
   });
+  it("recognizes agent skills, slash commands, and subagent defs (Phase 0)", () => {
+    expect(isInstructionFile(".claude/skills/pr-review/SKILL.md")).toBe(true);
+    expect(isInstructionFile("SKILL.md")).toBe(true); // plugin-bundled / npx-installed, any depth
+    expect(isInstructionFile("plugins/acme/skills/deploy/SKILL.md")).toBe(true);
+    expect(isInstructionFile(".claude/skills/pr-review/reference.md")).toBe(true); // helper prose
+    expect(isInstructionFile(".claude/commands/release.md")).toBe(true);
+    expect(isInstructionFile(".claude/agents/reviewer.md")).toBe(true);
+  });
+  it("does not treat a skill's bundled scripts/assets as instruction prose", () => {
+    expect(isInstructionFile(".claude/skills/pr-review/run.py")).toBe(false);
+    expect(isInstructionFile(".claude/skills/pr-review/config.json")).toBe(false);
+    expect(isInstructionFile("src/myskill.md")).toBe(false); // not SKILL.md, not under .claude
+  });
   it("rejects ordinary files", () => {
     expect(isInstructionFile("src/app.ts")).toBe(false);
     expect(isInstructionFile("README.md")).toBe(false);

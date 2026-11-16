@@ -62,6 +62,14 @@ export function isInstructionFile(path: string): boolean {
   const p = path.toLowerCase();
   return (
     /(^|\/)(claude\.md|gemini\.md|agents\.md|\.cursorrules|\.windsurfrules)$/.test(p) ||
+    // Agent skills / slash commands / subagent defs — prose the agent ingests and
+    // obeys, often installed from third parties (npx skills, plugins, marketplaces).
+    // SKILL.md is matched by basename so plugin-bundled and nested installs are covered;
+    // the dir rule adds slash commands, subagent defs, and a skill's helper .md docs.
+    // Only .md prose routes here — bundled scripts stay on the code path (secrets/
+    // traps), so injection-phrase matching never runs against source.
+    /(^|\/)skill\.md$/.test(p) ||
+    /(^|\/)\.claude\/(skills|commands|agents)\/.*\.md$/.test(p) ||
     /(^|\/)\.cursor\/rules(\/|$)/.test(p) ||
     /(^|\/)\.github\/copilot-instructions\.md$/.test(p) ||
     /(^|\/)\.junie\/guidelines(\.md)?$/.test(p) ||
