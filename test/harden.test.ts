@@ -1,5 +1,15 @@
 import { describe, it, expect } from "vitest";
-import { auditConfigPosture, runHarden } from "../src/harden.js";
+import { auditConfigPosture, runHarden, summarizePosture } from "../src/harden.js";
+import type { VetFinding } from "../src/types.js";
+
+const risk = (rule: string, severity: VetFinding["severity"]): VetFinding => ({
+  file: ".claude/settings.json",
+  rule,
+  severity,
+  category: "agent",
+  message: `raw: ${rule}`,
+  suggestion: "do the thing",
+});
 
 describe("auditConfigPosture", () => {
   it("recommends a secret deny-list when a Claude settings.json lacks one", () => {
@@ -30,6 +40,30 @@ describe("auditConfigPosture", () => {
     expect(
       auditConfigPosture([{ path: ".mcp.json", content: `{ "mcpServers": {} }` }])
     ).toHaveLength(0);
+  });
+});
+
+describe("summarizePosture — plain verdict + prioritized fixes", () => {
+  it("says NEEDS HARDENING with an error risk, GOOD when empty", () => {
+    expect(summarizePosture([risk("agent-broad-command-allow", "error")], []).verdict.label).toBe(
+      "NEEDS HARDENING"
+    );
+    expect(summarizePosture([], []).verdict.label).toBe("GOOD POSTURE");
+  });
+
+  it("says COULD BE SAFER when only warnings/recommendations", () => {
+    const recs = auditConfigPosture([{ path: ".claude/settings.json", content: "{}" }]);
+    expect(summarizePosture([], recs).verdict.label).toBe("COULD BE SAFER");
+  });
+
+  it("uses plain-language titles and orders errors before warnings", () => {
+    const { fixes } = summarizePosture(
+      [risk("agent-skip-permissions", "warning"), risk("agent-broad-command-allow", "error")],
+      auditConfigPosture([{ path: ".claude/settings.json", content: "{}" }])
+    );
+    expect(fixes[0].severity).toBe("error"); // highest severity first
+    expect(fixes[0].title).toBe("Don't let the agent run ANY shell command"); // plain, not raw
+    expect(fixes.some((f) => f.title === "Block the agent from reading your secrets")).toBe(true);
   });
 });
 

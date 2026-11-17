@@ -120,8 +120,104 @@ function configRisks(files: Array<{ path: string; content: string }>): VetFindin
   return risks;
 }
 
-function mark(s: Severity): string {
-  return s === "error" ? "✗" : s === "warning" ? "⚠" : "ℹ";
+// Plain-language headline + "what's wrong" for each rule/recommendation, so the
+// output reads for someone who doesn't know security. Falls back to the raw
+// detector message when a rule isn't mapped.
+const PLAIN: Record<string, { title: string; problem: string }> = {
+  "agent-broad-command-allow": {
+    title: "Don't let the agent run ANY shell command",
+    problem: "it's allowed to run anything (Bash(*) / *)",
+  },
+  "agent-skip-permissions": {
+    title: "Make the agent ask before acting",
+    problem: "it's set to skip approval prompts",
+  },
+  "agent-auto-approve-exec": {
+    title: "Stop the agent auto-running commands",
+    problem: "it auto-approves command execution",
+  },
+  "agent-auto-approve-write": {
+    title: "Review edits before they apply",
+    problem: "it auto-accepts file edits without review",
+  },
+  "agent-auto-run-hook": {
+    title: "Check your auto-run hooks",
+    problem: "a hook runs a command automatically on tool events",
+  },
+  "agent-enable-all-mcp": {
+    title: "Enable MCP servers one at a time",
+    problem: "all project MCP servers are enabled automatically",
+  },
+  "mcp-unpinned-server": {
+    title: "Pin your MCP servers to a fixed version",
+    problem: "an MCP server isn't pinned (supply-chain risk)",
+  },
+  "mcp-embedded-secret": {
+    title: "Remove the secret from your MCP config",
+    problem: "a credential is hardcoded in the MCP config",
+  },
+  "mcp-risky-config": {
+    title: "Tighten MCP auto-approve",
+    problem: "the MCP config auto-approves tools broadly",
+  },
+  "config-missing-secret-deny": {
+    title: "Block the agent from reading your secrets",
+    problem: "nothing stops it reading .env, keys, or ~/.ssh today",
+  },
+};
+
+export interface Verdict {
+  mark: string;
+  label: string;
+  line: string;
+}
+export interface Fix {
+  severity: Severity;
+  file: string;
+  title: string;
+  problem: string;
+  action: string;
+}
+
+const rankOf = (s: Severity): number => (s === "error" ? 3 : s === "warning" ? 2 : 1);
+
+/** Turn risks + recommendations into a plain-language verdict and one prioritized
+ *  fix list (highest severity first). Exported for testing. */
+export function summarizePosture(
+  risks: VetFinding[],
+  recs: ConfigRecommendation[]
+): { verdict: Verdict; fixes: Fix[] } {
+  const fixes: Fix[] = [];
+  for (const r of risks) {
+    const p = PLAIN[r.rule];
+    fixes.push({
+      severity: r.severity,
+      file: r.file,
+      title: p?.title ?? r.message,
+      problem: p?.problem ?? "",
+      action: r.suggestion ?? "",
+    });
+  }
+  for (const rec of recs) {
+    const p = PLAIN[rec.id];
+    fixes.push({
+      severity: rec.severity,
+      file: rec.filePath,
+      title: p?.title ?? rec.title,
+      problem: p?.problem ?? rec.rationale,
+      action: `add to ${rec.filePath}:\n         ${rec.setting}`,
+    });
+  }
+  fixes.sort((a, b) => rankOf(b.severity) - rankOf(a.severity));
+
+  const hasError = fixes.some((f) => f.severity === "error");
+  const verdict: Verdict =
+    fixes.length === 0
+      ? { mark: "✓", label: "GOOD POSTURE", line: "no known gaps in your agent's permissions." }
+      : hasError
+        ? { mark: "✗", label: "NEEDS HARDENING", line: "your agent can take risky actions without asking." }
+        : { mark: "⚠", label: "COULD BE SAFER", line: "a few protections are missing." };
+  return { verdict, fixes };
 }
 
 function renderHarden(
@@ -129,42 +225,33 @@ function renderHarden(
   risks: VetFinding[],
   recs: ConfigRecommendation[]
 ): string {
+  const { verdict, fixes } = summarizePosture(risks, recs);
   const L: string[] = [];
-  L.push("vet harden — agent configuration security posture");
-  L.push(`scanned: ${scanned.join(" · ")}`);
-
+  L.push("vet harden — is your AI agent over-permissioned?");
   L.push("");
-  if (risks.length === 0) {
-    L.push("RISKS (0)  — no risky settings detected");
-  } else {
-    L.push(`RISKS (${risks.length})`);
-    for (const r of risks) {
-      L.push(`  ${mark(r.severity)} ${r.message}  (${r.file}${r.line ? `:${r.line}` : ""})`);
-      if (r.suggestion) L.push(`    → ${r.suggestion}`);
-    }
+  L.push(`  ${verdict.mark}  ${verdict.label} — ${verdict.line}`);
+  L.push(`     (scanned ${scanned.join(", ")} · a baseline check, not a guarantee of security)`);
+
+  if (fixes.length === 0) {
+    L.push("");
+    L.push("Nothing to do — nothing was modified.");
+    return L.join("\n");
   }
 
   L.push("");
-  if (recs.length === 0) {
-    L.push("RECOMMENDED HARDENING (0)");
-  } else {
-    L.push(`RECOMMENDED HARDENING (${recs.length})`);
-    for (const rec of recs) {
-      L.push(`  + ${rec.title}  (${rec.filePath})`);
-      L.push(`      ${rec.setting}`);
-      L.push(`      why: ${rec.rationale}`);
-    }
+  L.push("TOP FIXES");
+  const shown = fixes.slice(0, 6);
+  shown.forEach((f, i) => {
+    L.push(`  ${i + 1}. ${f.title}`);
+    if (f.problem) L.push(`       ${f.problem}`);
+    if (f.action) L.push(`       → ${f.action}`);
+  });
+  if (fixes.length > shown.length) {
+    L.push(`  …and ${fixes.length - shown.length} more — vet harden --json for all`);
   }
 
   L.push("");
-  const posture =
-    risks.length === 0 && recs.length === 0
-      ? "no known gaps"
-      : `${risks.length} risk(s), ${recs.length} recommendation(s)`;
-  L.push(`POSTURE: ${posture}`);
-  L.push(
-    "(An opinionated security baseline. Clean ≠ secure — it means no *known* gaps. Nothing was modified.)"
-  );
+  L.push("Nothing was modified. Fix the items above, then re-run `vet harden`.");
   return L.join("\n");
 }
 
@@ -192,9 +279,10 @@ export function runHarden(
   const recs = auditConfigPosture(files);
 
   if (json) {
+    const { verdict } = summarizePosture(risks, recs);
     out(
       JSON.stringify(
-        { scanned: files.map((f) => f.path), risks, recommendations: recs },
+        { scanned: files.map((f) => f.path), verdict: verdict.label, risks, recommendations: recs },
         null,
         2
       ) + "\n"
