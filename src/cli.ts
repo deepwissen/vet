@@ -18,9 +18,10 @@ import { renderHuman } from "./report/human.js";
 import { renderJson } from "./report/json.js";
 import { renderSarif } from "./report/sarif.js";
 import { runCanary } from "./canary.js";
+import { runHarden } from "./harden.js";
 import type { ScanSummary, Severity, VetFinding } from "./types.js";
 
-const VERSION = "0.1.14"; // keep in sync with package.json
+const VERSION = "0.1.15"; // keep in sync with package.json
 
 /** Resolve the actual @deepwissen/preflight-core version in use (the engine that
  *  carries the detection rules), so `vet --version` shows which engine a user is
@@ -57,6 +58,9 @@ Usage:
                          even if later deleted (optionally bounded by --since <ref>)
   vet canary             Runtime test: does your AI agent read ignored files?
                          (vet canary --check | --cleanup | --help)
+  vet harden             Review agent config security posture (.claude/settings.json,
+                         .mcp.json): risky settings + recommended hardening.
+                         (--global to include ~/.claude · --json · --fail-on)
 
 Options:
   --json                 Output findings as JSON
@@ -84,6 +88,7 @@ export function run(
   // Subcommands are dispatched before the scan flag parser (which treats unknown
   // positionals as paths). `canary` is a runtime exposure test, not a scan.
   if (argv[0] === "canary") return runCanary(argv.slice(1), out, err);
+  if (argv[0] === "harden") return runHarden(argv.slice(1), out, err);
 
   let values: Record<string, unknown>;
   let positionals: string[];
