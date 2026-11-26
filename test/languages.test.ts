@@ -42,6 +42,8 @@ describe("isInstructionFile", () => {
     expect(isInstructionFile(".claude/skills/pr-review/reference.md")).toBe(true); // helper prose
     expect(isInstructionFile(".claude/commands/release.md")).toBe(true);
     expect(isInstructionFile(".claude/agents/reviewer.md")).toBe(true);
+    expect(isInstructionFile(".claude/rules/ts-strict.md")).toBe(true); // path-scoped rules
+    expect(isInstructionFile(".claude/rules/backend/style.md")).toBe(true);
   });
   it("does not treat a skill's bundled scripts/assets as instruction prose", () => {
     expect(isInstructionFile(".claude/skills/pr-review/run.py")).toBe(false);

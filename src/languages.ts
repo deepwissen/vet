@@ -69,7 +69,7 @@ export function isInstructionFile(path: string): boolean {
     // Only .md prose routes here — bundled scripts stay on the code path (secrets/
     // traps), so injection-phrase matching never runs against source.
     /(^|\/)skill\.md$/.test(p) ||
-    /(^|\/)\.claude\/(skills|commands|agents)\/.*\.md$/.test(p) ||
+    /(^|\/)\.claude\/(skills|commands|agents|rules)\/.*\.md$/.test(p) ||
     /(^|\/)\.cursor\/rules(\/|$)/.test(p) ||
     /(^|\/)\.github\/copilot-instructions\.md$/.test(p) ||
     /(^|\/)\.junie\/guidelines(\.md)?$/.test(p) ||
