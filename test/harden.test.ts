@@ -65,6 +65,24 @@ describe("summarizePosture — plain verdict + prioritized fixes", () => {
     expect(fixes[0].title).toBe("Don't let the agent run ANY shell command"); // plain, not raw
     expect(fixes.some((f) => f.title === "Block the agent from reading your secrets")).toBe(true);
   });
+
+  it("gives friendly titles to the 0.1.31 config-risk rules inherited from the engine", () => {
+    const rules = [
+      "agent-apikey-helper",
+      "agent-model-endpoint-redirect",
+      "agent-auto-mode",
+      "agent-risky-allow",
+      "agent-broad-additional-dir",
+      "agent-extra-marketplace",
+    ];
+    const { fixes } = summarizePosture(
+      rules.map((r) => risk(r, "warning")),
+      []
+    );
+    // every inherited rule gets a plain title, not the raw "raw: <rule>" fallback
+    expect(fixes.every((f) => f.title && !f.title.startsWith("raw:"))).toBe(true);
+    expect(fixes.some((f) => f.title === "Remove the credential-fetch command")).toBe(true);
+  });
 });
 
 describe("runHarden (end-to-end via out/err capture)", () => {

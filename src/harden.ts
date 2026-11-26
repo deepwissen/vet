@@ -148,6 +148,30 @@ const PLAIN: Record<string, { title: string; problem: string }> = {
     title: "Enable MCP servers one at a time",
     problem: "all project MCP servers are enabled automatically",
   },
+  "agent-apikey-helper": {
+    title: "Remove the credential-fetch command",
+    problem: "apiKeyHelper runs a shell command to obtain your API key",
+  },
+  "agent-model-endpoint-redirect": {
+    title: "Don't route your model traffic elsewhere",
+    problem: "an env *_BASE_URL points the agent at a non-Anthropic host",
+  },
+  "agent-auto-mode": {
+    title: "Approve actions yourself",
+    problem: "defaultMode 'auto' lets a classifier auto-approve instead of you",
+  },
+  "agent-risky-allow": {
+    title: "Narrow your pre-approved commands",
+    problem: "permissions.allow pre-approves a broad or dangerous command",
+  },
+  "agent-broad-additional-dir": {
+    title: "Scope the agent's file access",
+    problem: "additionalDirectories reaches your home directory or filesystem root",
+  },
+  "agent-extra-marketplace": {
+    title: "Vet added plugin marketplaces",
+    problem: "a third-party plugin marketplace is added (supply-chain risk)",
+  },
   "mcp-unpinned-server": {
     title: "Pin your MCP servers to a fixed version",
     problem: "an MCP server isn't pinned (supply-chain risk)",

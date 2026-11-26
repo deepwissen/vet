@@ -44,7 +44,7 @@
     "check:floor": "node scripts/check-engine-floor.mjs"
   },
   "dependencies": {
-    "@deepwissen/preflight-core": "^0.1.30"
+    "@deepwissen/preflight-core": "^0.1.31"
   },
   "devDependencies": {
     "@types/node": "^20.11.0",
