@@ -1,6 +1,6 @@
 {
   "name": "@deepwissen/vet",
-  "version": "0.1.15",
+  "version": "0.1.16",
   "description": "vet — scan what your AI agent is about to touch (secrets, trap files, risky tool configs) before you open the PR. Local, detect-and-explain only.",
   "license": "MIT",
   "type": "module",
@@ -44,7 +44,7 @@
     "check:floor": "node scripts/check-engine-floor.mjs"
   },
   "dependencies": {
-    "@deepwissen/preflight-core": "^0.1.31"
+    "@deepwissen/preflight-core": "^0.1.34"
   },
   "devDependencies": {
     "@types/node": "^20.11.0",
