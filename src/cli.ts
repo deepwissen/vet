@@ -21,7 +21,19 @@ import { runCanary } from "./canary.js";
 import { runHarden } from "./harden.js";
 import type { ScanSummary, Severity, VetFinding } from "./types.js";
 
-const VERSION = "0.1.15"; // keep in sync with package.json
+/** This package's own version, read from its package.json (dist/cli.js → ../package.json)
+ *  so `--version` can never drift from what npm published. */
+function selfVersion(): string {
+  try {
+    const pkg = join(dirname(fileURLToPath(import.meta.url)), "..", "package.json");
+    const v = JSON.parse(readFileSync(pkg, "utf8")).version;
+    if (typeof v === "string") return v;
+  } catch {
+    /* fall through */
+  }
+  return "0.0.0";
+}
+const VERSION = selfVersion();
 
 /** Resolve the actual @deepwissen/preflight-core version in use (the engine that
  *  carries the detection rules), so `vet --version` shows which engine a user is
